@@ -1,0 +1,138 @@
+# ==============================================
+# GitHub Actions — API Test Pipeline
+# ==============================================
+# Triggers: Push to main/develop, Pull Requests, Manual dispatch
+# Runs API tests across specified environments.
+# Uploads Allure results as artifacts.
+
+name: API Automation Tests
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+          - dev
+          - qa
+          - uat
+      test_suite:
+        description: 'Test suite to run'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - smoke
+          - regression
+
+env:
+  NODE_VERSION: '18'
+
+jobs:
+  api-tests:
+    name: API Tests (${{ matrix.environment }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', inputs.environment)) || fromJSON('["dev", "qa"]') }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Install Playwright
+        run: npx playwright install --with-deps
+
+      - name: Create Environment File
+        run: |
+          echo "Loading environment configuration for ${{ matrix.environment }}"
+          # In production, use GitHub Secrets to populate .env files
+          # For CI, copy the appropriate .env file
+          if [ -f ".env.${{ matrix.environment }}" ]; then
+            echo "Environment file .env.${{ matrix.environment }} found."
+          else
+            echo "WARNING: .env.${{ matrix.environment }} not found. Tests may use defaults."
+          fi
+
+      - name: Run API Tests — Smoke
+        if: ${{ github.event.inputs.test_suite == 'smoke' || github.event.inputs.test_suite == 'all' || github.event.inputs.test_suite == '' }}
+        run: npx playwright test --project=smoke
+        env:
+          TEST_ENV: ${{ matrix.environment }}
+          CI: true
+
+      - name: Run API Tests — Regression
+        if: ${{ github.event.inputs.test_suite == 'regression' || github.event.inputs.test_suite == 'all' || github.event.inputs.test_suite == '' }}
+        run: npx playwright test --project=regression
+        env:
+          TEST_ENV: ${{ matrix.environment }}
+          CI: true
+
+      - name: Upload Allure Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-${{ matrix.environment }}
+          path: allure-results/
+          retention-days: 30
+
+      - name: Upload Playwright Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.environment }}
+          path: playwright-report/
+          retention-days: 30
+
+      - name: Upload Test Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs-${{ matrix.environment }}
+          path: logs/
+          retention-days: 14
+
+  generate-report:
+    name: Generate Allure Report
+    runs-on: ubuntu-latest
+    needs: api-tests
+    if: always()
+
+    steps:
+      - name: Download Allure Results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: allure-results-*
+          merge-multiple: true
+          path: allure-results
+
+      - name: Generate Allure Report
+        uses: simple-elf/allure-report-action@v1.9
+        with:
+          allure_results: allure-results
+          allure_report: allure-report
+
+      - name: Upload Allure Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: allure-report/
+          retention-days: 30

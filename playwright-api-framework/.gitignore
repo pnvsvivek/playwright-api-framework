@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Build
+dist/
+
+# Test Results
+test-results/
+allure-results/
+allure-report/
+
+# Logs
+logs/
+
+# Environment (secrets)
+.env.dev
+.env.qa
+.env.uat
+.env.prod
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Playwright
+playwright-report/
+blob-report/

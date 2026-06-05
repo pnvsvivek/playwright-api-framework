@@ -1,0 +1,41 @@
+{
+  "name": "playwright-api-framework",
+  "version": "1.0.0",
+  "description": "Enterprise-grade Playwright API Automation Framework with layered architecture",
+  "author": "",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "test": "npx playwright test",
+    "test:smoke": "npx playwright test --grep @smoke",
+    "test:regression": "npx playwright test --grep @regression",
+    "test:dev": "cross-env TEST_ENV=dev npx playwright test",
+    "test:qa": "cross-env TEST_ENV=qa npx playwright test",
+    "test:uat": "cross-env TEST_ENV=uat npx playwright test",
+    "test:prod": "cross-env TEST_ENV=prod npx playwright test",
+    "test:parallel": "npx playwright test --workers=4",
+    "lint": "tsc --noEmit",
+    "allure:generate": "npx allure generate allure-results -o allure-report --clean",
+    "allure:serve": "npx allure serve allure-results",
+    "allure:clean": "rimraf allure-results allure-report",
+    "clean": "rimraf test-results allure-results allure-report logs"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "dotenv": "^16.4.7",
+    "winston": "^3.17.0"
+  },
+  "devDependencies": {
+    "@faker-js/faker": "^9.3.0",
+    "@playwright/test": "^1.50.0",
+    "@types/node": "25.9.1",
+    "allure-playwright": "^3.0.0",
+    "cross-env": "^7.0.3",
+    "rimraf": "^6.0.1",
+    "typescript": "^5.7.0"
+  }
+}
